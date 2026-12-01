@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>PharmaLocator | Find Nearby Pharmacies</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <header>
+        <nav class="navbar">
+            <h2 class="logo">💊 PharmaLocate</h2>
+
+            <ul class="nav-links">
+                <li><a href="#">Home</a></li>
+                <li><a href="#login">Login</a></li>
+                <li><a href="#register">Register</a></li>
+                <li><a href="#find">Find Pharmacies</a></li>
+                <li><a href="#about">About</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+
+            <a href="#find" class="nav-button">Find a Pharmacy</a>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <span class="tagline">
+                YOUR HEALTH, OUR PRIORITY
+            </span>
+
+            <h1>
+                Find a Pharmacy <br>
+                <span>Near You.</span>
+            </h1>
+
+            <p>
+                Locate nearby pharmacies, check their
+                operating hours and find the healthcare
+                services you need.
+            </p>
+
+            <div class="search-box" id="find">
+
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="Enter city, town or area..."
+                >
+
+                <button onclick="searchPharmacies()">
+                    Search
+                </button>
+
+            </div>
+
+            <p class="location-text">
+                📍 Find pharmacies across Ghana
+            </p>
+
+        </div>
+
+    </section>
+
+    <!-- Features -->
+    <section class="features" id="about">
+
+        <h2>Why Use PharmaLocate?</h2>
+
+        <div class="feature-container">
+
+            <div class="feature-card">
+                <h3>📍 Easy Location</h3>
+                <p>
+                    Find pharmacies in your area quickly.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <h3>🕒 Operating Hours</h3>
+                <p>
+                    Check pharmacy opening and closing times.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <h3>🏥 Reliable Information</h3>
+                <p>
+                    Access pharmacy contact and location details.
+                </p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- Pharmacy Results -->
+    <section class="pharmacies">
+
+        <h2>Find Pharmacies Near You</h2>
+
+        <p class="section-description">
+            Search for pharmacies by their location.
+        </p>
+
+        <div id="pharmacyResults">
+
+            <p>Enter a location above to search.</p>
+
+        </div>
+
+    </section>
+
+    <!-- Footer -->
+    <footer id="contact">
+
+        <h2>💊 PharmaLocate</h2>
+
+        <p>
+            Helping you find pharmacies when you need them.
+        </p>
+
+        <p>
+            © 2026 PharmaLocate. All rights reserved.
+        </p>
+
+    </footer>
+
+    <script src="js/script.js"></script>
+
+</body>
+</html>
