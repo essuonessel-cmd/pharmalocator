@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Find Pharmacies | PharmaLocate</title>
+
+    <link rel="stylesheet" href="../static/style.css">
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <header>
+        <nav class="navbar">
+            <h2 class="logo">💊 PharmaLocate</h2>
+
+            <ul class="nav-links">
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="pharmacies.html">Find Pharmacies</a></li>
+                <li><a href="#about">About</a></li>
+            </ul>
+
+            <a href="login.html" class="nav-button">Login</a>
+        </nav>
+    </header>
+
+    <!-- Search Section -->
+    <section class="pharmacy-search">
+
+        <h1>Find Pharmacies Near You</h1>
+
+        <p>Search for pharmacies by city, town or area.</p>
+
+        <div class="search-box">
+
+            <input
+                type="text"
+                id="pharmacySearch"
+                placeholder="Enter location..."
+            >
+
+            <button onclick="searchPharmacies()">
+                Search
+            </button>
+
+        </div>
+
+    </section>
+
+    <!-- Results Section -->
+    <section class="results-section">
+
+        <div class="results-heading">
+
+            <h2>Available Pharmacies</h2>
+
+            <p id="resultCount">Showing sample pharmacies</p>
+
+        </div>
+
+        <div id="pharmacyResults">
+
+            <!-- Pharmacy cards will appear here -->
+
+        </div>
+
+    </section>
+
+    <!-- Footer -->
+    <footer id="about">
+
+        <h2>💊 PharmaLocate</h2>
+
+        <p>Helping you find pharmacies when you need them.</p>
+
+        <p>© 2026 PharmaLocate. All rights reserved.</p>
+
+    </footer>
+
+    <script src="../static/script.js"></script>
+
+</body>
+</html>
