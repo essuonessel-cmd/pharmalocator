@@ -164,6 +164,16 @@ body {
     margin-top: 12px;
 }
 
+/* INTERACTIVE MAP */
+
+#map {
+    height: 400px;
+    width: 100%;
+    border-radius: 12px;
+    margin-top: 25px;
+    z-index: 1;
+}
+
 /* Footer */
 
 footer {
@@ -442,4 +452,100 @@ footer {
     border-radius: 12px;
     color: #16865b;
     font-size: 20px;
+}
+
+/* =========================
+   PHARMACY OWNER DASHBOARD
+========================= */
+
+.dashboard-container {
+    max-width: 1000px;
+    margin: 40px auto;
+    padding: 20px;
+}
+
+.dashboard-container > h1 {
+    color: #087f5b;
+    margin-bottom: 10px;
+}
+
+.dashboard-container > p {
+    color: #666;
+    margin-bottom: 30px;
+}
+
+.dashboard-card {
+    background: #ffffff;
+    padding: 30px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.dashboard-card h2 {
+    color: #087f5b;
+    margin-bottom: 20px;
+}
+
+.dashboard-card form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.dashboard-card label {
+    font-weight: 600;
+    color: #333;
+}
+
+.dashboard-card input,
+.dashboard-card textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    font-size: 15px;
+    box-sizing: border-box;
+}
+
+.dashboard-card textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.dashboard-card button {
+    background: #087f5b;
+    color: white;
+    padding: 13px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.dashboard-card button:hover {
+    background: #066b4d;
+}
+
+.pending-status {
+    display: inline-block;
+    background: #fff3cd;
+    color: #856404;
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+    .dashboard-container {
+        margin: 20px auto;
+        padding: 15px;
+    }
+
+    .dashboard-card {
+        padding: 20px;
+    }
 }

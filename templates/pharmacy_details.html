@@ -7,6 +7,11 @@
 
     <title>Pharmacy Details | PharmaLocate</title>
 
+    <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+>
+
     <link rel="stylesheet" href="../static/style.css">
 </head>
 
@@ -49,9 +54,8 @@
 
         <h2>Pharmacy Location</h2>
 
-        <div class="map-placeholder">
-            📍 Interactive map coming soon
-        </div>
+        <div id="map"></div> 
+
 
     </section>
 
@@ -65,8 +69,12 @@
         <p>© 2026 PharmaLocate. All rights reserved.</p>
 
     </footer>
+    
+    
+    
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-    <script src="../static/script.js"></script>
+<script src="../static/script.js"></script>
 
 </body>
 </html>

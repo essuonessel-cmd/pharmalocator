@@ -253,3 +253,54 @@ function showPharmacyDetails() {
 // RUN DETAILS FUNCTION
 
 showPharmacyDetails();
+
+// INTERACTIVE PHARMACY MAP
+
+function initializePharmacyMap() {
+
+    const mapElement = document.getElementById("map");
+
+    if (!mapElement) return;
+
+    // Get pharmacy ID from URL
+    const params = new URLSearchParams(window.location.search);
+    const pharmacyId = Number(params.get("id"));
+
+    // Find selected pharmacy
+    const pharmacy = pharmacies.find(
+        item => item.id === pharmacyId
+    );
+
+    if (!pharmacy) return;
+
+    // Sample coordinates for testing
+    const locations = {
+        1: [5.5560, -0.1969],
+        2: [6.6885, -1.6244],
+        3: [5.6698, -0.0166],
+        4: [5.6650, -0.1630]
+    };
+
+    const coordinates = locations[pharmacy.id];
+
+    // Create map
+    const map = L.map("map").setView(coordinates, 15);
+
+    // Load OpenStreetMap tiles
+    L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=cb1_5lk3_1_79c6a8b92a57947ed8e65086", {
+        
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+        }
+    ).addTo(map);
+
+    // Add pharmacy marker
+    L.marker(coordinates)
+        .addTo(map)
+        .bindPopup(`<b>${pharmacy.name}</b><br>${pharmacy.address}`)
+        .openPopup();
+
+}
+
+// Initialize map
+initializePharmacyMap();
