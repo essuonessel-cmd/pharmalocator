@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | PharmaLocate</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .admin-section { padding: 50px 8%; }
+        .admin-section h2 { margin-bottom: 20px; color: #173e30; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px #0000000d; }
+        th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid #e8f0eb; }
+        th { background: #173e30; color: white; }
+        tr:last-child td { border-bottom: none; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px #0000000d; }
+        .form-grid label { display: block; font-weight: bold; margin-bottom: 5px; color: #263b32; }
+        .form-grid input, .form-grid select { width: 100%; padding: 10px 12px; border: 1px solid #d0ddd5; border-radius: 6px; font-size: 14px; outline: none; }
+        .form-grid input:focus { border-color: #16865b; }
+        .form-submit { grid-column: 1 / -1; }
+        .btn-delete { background: #c0392b; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        .btn-delete:hover { background: #a93226; }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <header>
+        <nav class="navbar">
+            <h2 class="logo">💊 PharmaLocate — Admin</h2>
+            <ul class="nav-links">
+                <li><a href="{{ url_for('index') }}">Home</a></li>
+                <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                <li><a href="{{ url_for('pharmacies') }}">Pharmacies</a></li>
+                <li><a href="{{ url_for('logout') }}">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div style="padding: 10px 8%;">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Add Pharmacy Form -->
+    <section class="admin-section">
+        <h2>➕ Add a New Pharmacy</h2>
+
+        <form method="POST" action="{{ url_for('add_pharmacy') }}">
+            <div class="form-grid">
+                <div>
+                    <label>Pharmacy Name</label>
+                    <input type="text" name="pharmacyname" placeholder="e.g. HealthPlus Pharmacy" required>
+                </div>
+                <div>
+                    <label>Owner Details</label>
+                    <input type="text" name="ownerdetails" placeholder="Owner full name" required>
+                </div>
+                <div>
+                    <label>Location</label>
+                    <input type="text" name="location" placeholder="e.g. Accra, Kumasi..." required>
+                </div>
+                <div>
+                    <label>Contact Number</label>
+                    <input type="tel" name="contactnumber" placeholder="0240000000" required>
+                </div>
+                <div>
+                    <label>Email Address</label>
+                    <input type="email" name="emailaddress" placeholder="pharmacy@email.com" required>
+                </div>
+                <div>
+                    <label>Legal Status</label>
+                    <select name="legalstatus" required>
+                        <option value="">-- Select --</option>
+                        <option value="Licensed">Licensed</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Suspended">Suspended</option>
+                    </select>
+                </div>
+                <div class="form-submit">
+                    <button type="submit" class="nav-button" style="width: 100%; padding: 14px; font-size: 16px;">
+                        Add Pharmacy
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <!-- Pharmacies Table -->
+    <section class="admin-section" style="padding-top: 0;">
+        <h2>🏥 Registered Pharmacies ({{ pharmacies | length }})</h2>
+
+        {% if pharmacies %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Location</th>
+                        <th>Contact</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in pharmacies %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ p.pharmacyname }}</td>
+                            <td>{{ p.location }}</td>
+                            <td>{{ p.contactnumber }}</td>
+                            <td>{{ p.legalstatus }}</td>
+                            <td>
+                                <form method="POST"
+                                      action="{{ url_for('delete_pharmacy', pharmacy_id=p.id) }}"
+                                      onsubmit="return confirm('Delete {{ p.pharmacyname }}?');">
+                                    <button type="submit" class="btn-delete">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p style="color: #60736a;">No pharmacies added yet.</p>
+        {% endif %}
+    </section>
+
+    <!-- Users Table -->
+    <section class="admin-section" style="padding-top: 0;">
+        <h2>👤 Registered Users ({{ users | length }})</h2>
+
+        {% if users %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ user.username }}</td>
+                            <td>{{ user.emailaddress }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p style="color: #60736a;">No users registered yet.</p>
+        {% endif %}
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <h2>💊 PharmaLocate</h2>
+        <p>© 2026 PharmaLocate. All rights reserved.</p>
+    </footer>
+
+</body>
+</html>

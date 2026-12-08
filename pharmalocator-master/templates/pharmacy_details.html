@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ pharmacy.pharmacyname }} | PharmaLocate</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- Navigation -->
+    <header>
+        <nav class="navbar">
+            <h2 class="logo">💊 PharmaLocate</h2>
+            <ul class="nav-links">
+                <li><a href="{{ url_for('index') }}">Home</a></li>
+                <li><a href="{{ url_for('pharmacies') }}">Find Pharmacies</a></li>
+                {% if session.user_id %}
+                    <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li><a href="{{ url_for('logout') }}">Logout</a></li>
+                {% else %}
+                    <li><a href="{{ url_for('login') }}">Login</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div style="padding: 10px 8%;">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Pharmacy Details -->
+    <section class="details-container">
+        <h1>Pharmacy Information</h1>
+
+        <div class="details-card" id="pharmacyDetails">
+            <h2>{{ pharmacy.pharmacyname }}</h2>
+            <p><strong>Owner / Details:</strong> {{ pharmacy.ownerdetails }}</p>
+            <p><strong>Location:</strong> {{ pharmacy.location }}</p>
+            <p><strong>Contact Number:</strong> {{ pharmacy.contactnumber }}</p>
+            <p><strong>Email:</strong> {{ pharmacy.emailaddress }}</p>
+            <p><strong>Legal Status:</strong> {{ pharmacy.legalstatus }}</p>
+
+            <a href="tel:{{ pharmacy.contactnumber }}"
+               class="nav-button" style="display: inline-block; margin-top: 20px;">
+                📞 Call Pharmacy
+            </a>
+        </div>
+
+        <a href="{{ url_for('pharmacies') }}" class="back-button">← Back to Pharmacies</a>
+    </section>
+
+    <!-- Map Section -->
+    <section class="map-section">
+        <h2>Pharmacy Location</h2>
+        <div class="map-placeholder">
+            📍 {{ pharmacy.location }}
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <h2>💊 PharmaLocate</h2>
+        <p>Helping you find pharmacies when you need them.</p>
+        <p>© 2026 PharmaLocate. All rights reserved.</p>
+    </footer>
+
+</body>
+</html>
