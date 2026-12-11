@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -8,14 +8,16 @@
 </head>
 <body>
 
-    <!-- Navigation -->
     <header>
         <nav class="navbar">
-            <h2 class="logo">💊 PharmaLocate</h2>
+            <a href="{{ url_for('index') }}" style="text-decoration:none;"><h2 class="logo">💊 PharmaLocate</h2></a>
             <ul class="nav-links">
                 <li><a href="{{ url_for('index') }}">Home</a></li>
                 <li><a href="{{ url_for('pharmacies') }}">Find Pharmacies</a></li>
-                <li><a href="{{ url_for('admin_dashboard') }}">Admin</a></li>
+                <li><a href="{{ url_for('submit_pharmacy') }}">➕ Submit Pharmacy</a></li>
+                {% if session.is_admin %}
+                    <li><a href="{{ url_for('admin_dashboard') }}" style="color:#16865b; font-weight:bold;">⚙️ Admin</a></li>
+                {% endif %}
                 <li><a href="{{ url_for('logout') }}">Logout</a></li>
             </ul>
         </nav>
@@ -33,31 +35,47 @@
 
     <section style="padding: 60px 8%;">
         <h1>Welcome, {{ session.username }}! 👋</h1>
-        <p style="margin: 15px 0 35px; color: #60736a;">Here is an overview of all registered pharmacies.</p>
+        <p style="margin: 12px 0 35px; color: #60736a;">
+            {% if session.is_admin %}
+                You are logged in as <strong>admin</strong>.
+                <a href="{{ url_for('admin_dashboard') }}" style="color:#16865b;">Go to Admin Panel →</a>
+            {% else %}
+                Browse approved pharmacies below or submit a new one for review.
+            {% endif %}
+        </p>
 
-        <h2 style="margin-bottom: 20px;">All Pharmacies ({{ pharmacies | length }})</h2>
+        <div style="display:flex; gap:15px; margin-bottom:40px; flex-wrap:wrap;">
+            <a href="{{ url_for('pharmacies') }}" class="nav-button">🗺️ Find Pharmacies</a>
+            <a href="{{ url_for('submit_pharmacy') }}" class="nav-button" style="background:#1a73e8;">➕ Submit a Pharmacy</a>
+            {% if session.is_admin %}
+                <a href="{{ url_for('admin_dashboard') }}" class="nav-button" style="background:#173e30;">⚙️ Admin Panel</a>
+            {% endif %}
+        </div>
+
+        <h2 style="margin-bottom: 20px;">Approved Pharmacies ({{ pharmacies | length }})</h2>
 
         {% if pharmacies %}
             <div style="display: flex; flex-wrap: wrap; gap: 20px;">
-                {% for pharmacy in pharmacies %}
+                {% for p in pharmacies %}
                     <div class="pharmacy-card">
-                        <h3>{{ pharmacy.pharmacyname }}</h3>
-                        <p>📍 {{ pharmacy.location }}</p>
-                        <p>📞 {{ pharmacy.contactnumber }}</p>
-                        <p>✉️ {{ pharmacy.emailaddress }}</p>
-                        <a href="{{ url_for('pharmacy_details', pharmacy_id=pharmacy.id) }}"
-                           class="nav-button" style="display: inline-block; margin-top: 12px; font-size: 14px;">
+                        <h3>{{ p.pharmacyname }}</h3>
+                        <p>📍 {{ p.location }}</p>
+                        <p>📞 {{ p.contactnumber }}</p>
+                        <p>✉️ {{ p.emailaddress }}</p>
+                        <a href="{{ url_for('pharmacy_details', pharmacy_id=p.id) }}"
+                           class="nav-button" style="display:inline-block; margin-top:12px; font-size:14px;">
                             View Details
                         </a>
                     </div>
                 {% endfor %}
             </div>
         {% else %}
-            <p>No pharmacies have been added yet. <a href="{{ url_for('admin_dashboard') }}">Add one</a>.</p>
+            <p style="color:#60736a;">No approved pharmacies yet.
+                <a href="{{ url_for('submit_pharmacy') }}" style="color:#16865b;">Be the first to submit one.</a>
+            </p>
         {% endif %}
     </section>
 
-    <!-- Footer -->
     <footer>
         <h2>💊 PharmaLocate</h2>
         <p>© 2026 PharmaLocate. All rights reserved.</p>
@@ -65,3 +83,4 @@
 
 </body>
 </html>
+

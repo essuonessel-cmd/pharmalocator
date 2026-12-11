@@ -1,41 +1,138 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin | PharmaLocate</title>
+    <title>Admin Dashboard | PharmaLocate</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <style>
-        .admin-section { padding: 50px 8%; }
-        .admin-section h2 { margin-bottom: 20px; color: #173e30; }
-        table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px #0000000d; }
-        th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid #e8f0eb; }
+        body { background: #f5f9f7; }
+
+        .admin-header {
+            background: #173e30;
+            color: white;
+            padding: 18px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .admin-header h2 { color: white; }
+        .admin-header a { color: #a8e6cb; text-decoration: none; font-size: 14px; margin-left: 20px; }
+        .admin-header a:hover { color: white; }
+
+        .admin-tabs {
+            display: flex;
+            gap: 0;
+            padding: 0 8%;
+            background: white;
+            border-bottom: 2px solid #e8f0eb;
+            overflow-x: auto;
+        }
+        .tab-btn {
+            padding: 15px 22px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            color: #60736a;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+        }
+        .tab-btn.active { color: #16865b; border-bottom-color: #16865b; }
+        .tab-btn:hover { color: #16865b; }
+
+        .tab-content { display: none; padding: 40px 8%; }
+        .tab-content.active { display: block; }
+
+        .section-title {
+            font-size: 20px;
+            color: #173e30;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge {
+            background: #16865b;
+            color: white;
+            border-radius: 20px;
+            padding: 2px 10px;
+            font-size: 13px;
+        }
+        .badge.orange { background: #e67e22; }
+        .badge.red    { background: #c0392b; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px #0000000d;
+        }
+        th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid #e8f0eb; font-size: 14px; }
         th { background: #173e30; color: white; }
         tr:last-child td { border-bottom: none; }
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px #0000000d; }
-        .form-grid label { display: block; font-weight: bold; margin-bottom: 5px; color: #263b32; }
-        .form-grid input, .form-grid select { width: 100%; padding: 10px 12px; border: 1px solid #d0ddd5; border-radius: 6px; font-size: 14px; outline: none; }
+
+        .btn { border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold; }
+        .btn-approve { background: #16865b; color: white; }
+        .btn-approve:hover { background: #116b47; }
+        .btn-reject  { background: #e67e22; color: white; }
+        .btn-reject:hover  { background: #ca6f1e; }
+        .btn-delete  { background: #c0392b; color: white; }
+        .btn-delete:hover  { background: #a93226; }
+        .btn-promote { background: #1a73e8; color: white; }
+        .btn-promote:hover { background: #1558b0; }
+
+        .status-pill {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .pill-approved { background: #d4edda; color: #155724; }
+        .pill-pending  { background: #fff3cd; color: #856404; }
+        .pill-rejected { background: #f8d7da; color: #721c24; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px #0000000d;
+        }
+        .form-grid label { display: block; font-weight: bold; margin-bottom: 5px; color: #263b32; font-size: 13px; }
+        .form-grid input, .form-grid select {
+            width: 100%; padding: 10px 12px;
+            border: 1px solid #d0ddd5; border-radius: 6px;
+            font-size: 14px; outline: none;
+        }
         .form-grid input:focus { border-color: #16865b; }
         .form-submit { grid-column: 1 / -1; }
-        .btn-delete { background: #c0392b; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
-        .btn-delete:hover { background: #a93226; }
+
+        .empty-state { color: #60736a; padding: 20px; text-align: center; background: white; border-radius: 10px; }
+
+        .action-row { display: flex; gap: 8px; flex-wrap: wrap; }
     </style>
 </head>
 <body>
 
-    <!-- Navigation -->
-    <header>
-        <nav class="navbar">
-            <h2 class="logo">💊 PharmaLocate — Admin</h2>
-            <ul class="nav-links">
-                <li><a href="{{ url_for('index') }}">Home</a></li>
-                <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
-                <li><a href="{{ url_for('pharmacies') }}">Pharmacies</a></li>
-                <li><a href="{{ url_for('logout') }}">Logout</a></li>
-            </ul>
-        </nav>
-    </header>
+    <!-- Admin Header -->
+    <div class="admin-header">
+        <h2>💊 PharmaLocate — Admin Panel</h2>
+        <div>
+            <span style="font-size:14px; opacity:0.8;">Logged in as <strong>{{ session.username }}</strong></span>
+            <a href="{{ url_for('index') }}">🏠 Site</a>
+            <a href="{{ url_for('logout') }}">🚪 Logout</a>
+        </div>
+    </div>
 
+    <!-- Flash messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
             <div style="padding: 10px 8%;">
@@ -46,34 +143,214 @@
         {% endif %}
     {% endwith %}
 
-    <!-- Add Pharmacy Form -->
-    <section class="admin-section">
-        <h2>➕ Add a New Pharmacy</h2>
+    <!-- Tabs -->
+    <div class="admin-tabs">
+        <button class="tab-btn active" onclick="showTab('pending')">
+            ⏳ Pending
+            {% if pending %}<span class="badge orange">{{ pending | length }}</span>{% endif %}
+        </button>
+        <button class="tab-btn" onclick="showTab('approved')">
+            ✅ Approved
+            {% if approved %}<span class="badge">{{ approved | length }}</span>{% endif %}
+        </button>
+        <button class="tab-btn" onclick="showTab('rejected')">
+            ❌ Rejected
+            {% if rejected %}<span class="badge red">{{ rejected | length }}</span>{% endif %}
+        </button>
+        <button class="tab-btn" onclick="showTab('add')">➕ Add Pharmacy</button>
+        <button class="tab-btn" onclick="showTab('users')">👤 Users</button>
+    </div>
+
+    <!-- Tab: Pending -->
+    <div id="tab-pending" class="tab-content active">
+        <p class="section-title">
+            ⏳ Pharmacies Awaiting Approval
+            <span class="badge orange">{{ pending | length }}</span>
+        </p>
+
+        {% if pending %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Owner</th>
+                        <th>Location</th>
+                        <th>Contact</th>
+                        <th>Legal Status</th>
+                        <th>Ref. Number</th>
+                        <th>GPS</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in pending %}
+                        <tr>
+                            <td><strong>{{ p.pharmacyname }}</strong></td>
+                            <td>{{ p.ownerdetails }}</td>
+                            <td>{{ p.location }}</td>
+                            <td>{{ p.contactnumber }}</td>
+                            <td>{{ p.legalstatus }}</td>
+                            <td style="font-size:12px; color:#60736a;">
+                                {% if p.license_number %}
+                                    {{ p.license_number }}
+                                {% else %}
+                                    <em>—</em>
+                                {% endif %}
+                            </td>
+                            <td style="font-size:12px; color:#60736a;">
+                                {% if p.lat and p.lng %}
+                                    {{ "%.4f"|format(p.lat) }}, {{ "%.4f"|format(p.lng) }}
+                                {% else %}
+                                    <em>No GPS</em>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="action-row">
+                                    <form method="POST" action="{{ url_for('approve_pharmacy', pharmacy_id=p.id) }}">
+                                        <button type="submit" class="btn btn-approve">✅ Approve</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('reject_pharmacy', pharmacy_id=p.id) }}">
+                                        <button type="submit" class="btn btn-reject">❌ Reject</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('delete_pharmacy', pharmacy_id=p.id) }}"
+                                          onsubmit="return confirm('Delete permanently?');">
+                                        <button type="submit" class="btn btn-delete">🗑️</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">No pharmacies waiting for approval. 🎉</div>
+        {% endif %}
+    </div>
+
+    <!-- Tab: Approved -->
+    <div id="tab-approved" class="tab-content">
+        <p class="section-title">
+            ✅ Approved Pharmacies (visible on the map)
+            <span class="badge">{{ approved | length }}</span>
+        </p>
+
+        {% if approved %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Location</th>
+                        <th>Contact</th>
+                        <th>Legal Status</th>
+                        <th>GPS</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in approved %}
+                        <tr>
+                            <td><strong>{{ p.pharmacyname }}</strong></td>
+                            <td>{{ p.location }}</td>
+                            <td>{{ p.contactnumber }}</td>
+                            <td>{{ p.legalstatus }}</td>
+                            <td style="font-size:12px; color:#60736a;">
+                                {% if p.lat and p.lng %}
+                                    {{ "%.4f"|format(p.lat) }}, {{ "%.4f"|format(p.lng) }}
+                                {% else %}
+                                    <em>No GPS</em>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="action-row">
+                                    <form method="POST" action="{{ url_for('reject_pharmacy', pharmacy_id=p.id) }}">
+                                        <button type="submit" class="btn btn-reject">Suspend</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('delete_pharmacy', pharmacy_id=p.id) }}"
+                                          onsubmit="return confirm('Delete permanently?');">
+                                        <button type="submit" class="btn btn-delete">🗑️</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">No approved pharmacies yet.</div>
+        {% endif %}
+    </div>
+
+    <!-- Tab: Rejected -->
+    <div id="tab-rejected" class="tab-content">
+        <p class="section-title">
+            ❌ Rejected Pharmacies
+            <span class="badge red">{{ rejected | length }}</span>
+        </p>
+
+        {% if rejected %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Location</th>
+                        <th>Contact</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in rejected %}
+                        <tr>
+                            <td>{{ p.pharmacyname }}</td>
+                            <td>{{ p.location }}</td>
+                            <td>{{ p.contactnumber }}</td>
+                            <td>
+                                <div class="action-row">
+                                    <form method="POST" action="{{ url_for('approve_pharmacy', pharmacy_id=p.id) }}">
+                                        <button type="submit" class="btn btn-approve">Re-approve</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('delete_pharmacy', pharmacy_id=p.id) }}"
+                                          onsubmit="return confirm('Delete permanently?');">
+                                        <button type="submit" class="btn btn-delete">🗑️</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">No rejected pharmacies.</div>
+        {% endif %}
+    </div>
+
+    <!-- Tab: Add Pharmacy -->
+    <div id="tab-add" class="tab-content">
+        <p class="section-title">➕ Add a New Pharmacy (approved immediately)</p>
 
         <form method="POST" action="{{ url_for('add_pharmacy') }}">
             <div class="form-grid">
                 <div>
-                    <label>Pharmacy Name</label>
+                    <label>Pharmacy Name *</label>
                     <input type="text" name="pharmacyname" placeholder="e.g. HealthPlus Pharmacy" required>
                 </div>
                 <div>
-                    <label>Owner Details</label>
+                    <label>Owner Details *</label>
                     <input type="text" name="ownerdetails" placeholder="Owner full name" required>
                 </div>
                 <div>
-                    <label>Location</label>
+                    <label>Location *</label>
                     <input type="text" name="location" placeholder="e.g. Accra, Kumasi..." required>
                 </div>
                 <div>
-                    <label>Contact Number</label>
+                    <label>Contact Number *</label>
                     <input type="tel" name="contactnumber" placeholder="0240000000" required>
                 </div>
                 <div>
-                    <label>Email Address</label>
+                    <label>Email Address *</label>
                     <input type="email" name="emailaddress" placeholder="pharmacy@email.com" required>
                 </div>
                 <div>
-                    <label>Legal Status</label>
+                    <label>Legal Status *</label>
                     <select name="legalstatus" required>
                         <option value="">-- Select --</option>
                         <option value="Licensed">Licensed</option>
@@ -81,58 +358,29 @@
                         <option value="Suspended">Suspended</option>
                     </select>
                 </div>
+                <div>
+                    <label>Latitude (GPS)</label>
+                    <input type="number" step="any" name="lat" placeholder="e.g. 5.5571">
+                </div>
+                <div>
+                    <label>Longitude (GPS)</label>
+                    <input type="number" step="any" name="lng" placeholder="e.g. -0.1769">
+                </div>
                 <div class="form-submit">
-                    <button type="submit" class="nav-button" style="width: 100%; padding: 14px; font-size: 16px;">
-                        Add Pharmacy
+                    <button type="submit" class="btn btn-approve" style="width:100%; padding:14px; font-size:15px;">
+                        ✅ Add & Approve Pharmacy
                     </button>
                 </div>
             </div>
         </form>
-    </section>
+    </div>
 
-    <!-- Pharmacies Table -->
-    <section class="admin-section" style="padding-top: 0;">
-        <h2>🏥 Registered Pharmacies ({{ pharmacies | length }})</h2>
-
-        {% if pharmacies %}
-            <table>
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Name</th>
-                        <th>Location</th>
-                        <th>Contact</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for p in pharmacies %}
-                        <tr>
-                            <td>{{ loop.index }}</td>
-                            <td>{{ p.pharmacyname }}</td>
-                            <td>{{ p.location }}</td>
-                            <td>{{ p.contactnumber }}</td>
-                            <td>{{ p.legalstatus }}</td>
-                            <td>
-                                <form method="POST"
-                                      action="{{ url_for('delete_pharmacy', pharmacy_id=p.id) }}"
-                                      onsubmit="return confirm('Delete {{ p.pharmacyname }}?');">
-                                    <button type="submit" class="btn-delete">Delete</button>
-                                </form>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        {% else %}
-            <p style="color: #60736a;">No pharmacies added yet.</p>
-        {% endif %}
-    </section>
-
-    <!-- Users Table -->
-    <section class="admin-section" style="padding-top: 0;">
-        <h2>👤 Registered Users ({{ users | length }})</h2>
+    <!-- Tab: Users -->
+    <div id="tab-users" class="tab-content">
+        <p class="section-title">
+            👤 Registered Users
+            <span class="badge">{{ users | length }}</span>
+        </p>
 
         {% if users %}
             <table>
@@ -141,6 +389,8 @@
                         <th>#</th>
                         <th>Username</th>
                         <th>Email</th>
+                        <th>Role</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -149,20 +399,51 @@
                             <td>{{ loop.index }}</td>
                             <td>{{ user.username }}</td>
                             <td>{{ user.emailaddress }}</td>
+                            <td>
+                                {% if user.is_admin %}
+                                    <span class="status-pill pill-approved">Admin</span>
+                                {% else %}
+                                    <span class="status-pill pill-pending">User</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if not user.is_admin %}
+                                    <form method="POST" action="{{ url_for('promote_user', user_id=user.id) }}"
+                                          onsubmit="return confirm('Promote {{ user.username }} to admin?');">
+                                        <button type="submit" class="btn btn-promote">Promote to Admin</button>
+                                    </form>
+                                {% else %}
+                                    <em style="color:#60736a; font-size:13px;">— Admin —</em>
+                                {% endif %}
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
         {% else %}
-            <p style="color: #60736a;">No users registered yet.</p>
+            <div class="empty-state">No users registered yet.</div>
         {% endif %}
-    </section>
+    </div>
 
-    <!-- Footer -->
-    <footer>
-        <h2>💊 PharmaLocate</h2>
-        <p>© 2026 PharmaLocate. All rights reserved.</p>
-    </footer>
+    <script>
+        function showTab(name) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + name).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        // Auto-open the tab matching the URL hash (e.g. /admin#approved)
+        const hash = window.location.hash.replace('#', '');
+        const validTabs = ['pending', 'approved', 'rejected', 'add', 'users'];
+        if (validTabs.includes(hash)) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + hash).classList.add('active');
+            document.querySelector(`.tab-btn[onclick="showTab('${hash}')"]`).classList.add('active');
+        }
+    </script>
 
 </body>
 </html>
+

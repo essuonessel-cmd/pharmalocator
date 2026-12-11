@@ -1,22 +1,47 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Find Pharmacies | PharmaLocate</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map { width: 100%; height: 480px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .map-wrapper { padding: 0 8% 40px; }
+        .map-wrapper h2 { margin-bottom: 14px; color: #173e30; }
+        .map-controls { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+        .map-controls button {
+            background: #16865b; color: white; border: none;
+            padding: 9px 16px; border-radius: 6px; cursor: pointer; font-size: 14px;
+        }
+        .map-controls button:hover { background: #116b47; }
+        .map-hint-overlay {
+            text-align: center;
+            font-size: 13px;
+            color: #60736a;
+            margin-bottom: 8px;
+            padding: 6px 12px;
+            background: #f0faf5;
+            border-radius: 6px;
+            display: inline-block;
+        }
+    </style>
 </head>
 <body>
 
-    <!-- Navigation -->
     <header>
         <nav class="navbar">
-            <h2 class="logo">💊 PharmaLocate</h2>
+            <a href="{{ url_for('index') }}" style="text-decoration:none;"><h2 class="logo">💊 PharmaLocate</h2></a>
             <ul class="nav-links">
                 <li><a href="{{ url_for('index') }}">Home</a></li>
                 <li><a href="{{ url_for('pharmacies') }}">Find Pharmacies</a></li>
                 {% if session.user_id %}
+                    <li><a href="{{ url_for('submit_pharmacy') }}">➕ Submit Pharmacy</a></li>
                     <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    {% if session.is_admin %}
+                        <li><a href="{{ url_for('admin_dashboard') }}" style="color:#16865b;font-weight:bold;">⚙️ Admin</a></li>
+                    {% endif %}
                     <li><a href="{{ url_for('logout') }}">Logout</a></li>
                 {% else %}
                     <li><a href="{{ url_for('login') }}">Login</a></li>
@@ -35,62 +60,231 @@
         {% endif %}
     {% endwith %}
 
-    <!-- Search Section -->
-    <section class="pharmacy-search" style="padding: 50px 8%; background: #e4f4ec; text-align: center;">
+    <!-- Search -->
+    <section style="padding: 50px 8%; background: #e4f4ec; text-align: center;">
         <h1>Find Pharmacies Near You</h1>
-        <p style="margin: 10px 0 25px; color: #60736a;">Search for pharmacies by city, town or area.</p>
-
-        <form action="{{ url_for('pharmacies') }}" method="get">
-            <div class="search-box" style="max-width: 600px; margin: auto;">
-                <input type="text" name="location" id="pharmacySearch"
-                       placeholder="Enter location..."
-                       value="{{ query or '' }}">
-                <button type="submit">Search</button>
-            </div>
-        </form>
+        <p style="margin: 10px 0 25px; color: #60736a;">Search by city, town or area.</p>
+        <div class="search-box" style="max-width: 600px; margin: auto;">
+            <input type="text" id="searchInput" placeholder="Enter location (e.g. Accra, Kumasi...)"
+                   value="{{ query or '' }}">
+            <button onclick="handleSearch()">Search</button>
+        </div>
     </section>
 
-    <!-- Results Section -->
-    <section class="results-section" style="padding: 50px 8%;">
+    <!-- Map -->
+    <section class="map-wrapper" style="padding-top: 40px;">
+        <h2>🗺️ All Pharmacies on the Map</h2>
+        <div class="map-controls">
+            <button onclick="locateUser()">📍 My Location</button>
+            <button onclick="resetMap()">🔄 Show All</button>
+            <span class="map-hint-overlay">🖱️ Utilisez les boutons +/− ou cliquez sur la carte puis utilisez la molette pour zoomer</span>
+        </div>
+        <div id="map"></div>
+    </section>
+
+    <!-- Cards -->
+    <section style="padding: 20px 8% 50px;">
         <div style="margin-bottom: 25px; text-align: center;">
-            <h2>Available Pharmacies</h2>
-            <p id="resultCount" style="color: #60736a; margin-top: 8px;">
-                {% if pharmacies %}
-                    Found {{ pharmacies | length }} pharmacie(s)
-                    {% if query %} for "{{ query }}"{% endif %}
-                {% else %}
-                    {% if query %}
-                        No pharmacies found for "{{ query }}"
-                    {% else %}
-                        No pharmacies registered yet.
-                    {% endif %}
-                {% endif %}
-            </p>
+            <h2>Pharmacy List</h2>
+            <p id="resultCount" style="color: #60736a; margin-top: 8px;"></p>
         </div>
-
-        <div id="pharmacyResults" style="display: flex; flex-wrap: wrap; gap: 20px; justify-content: center;">
-            {% for pharmacy in pharmacies %}
-                <div class="pharmacy-card">
-                    <h3>{{ pharmacy.pharmacyname }}</h3>
-                    <p>📍 {{ pharmacy.location }}</p>
-                    <p>📞 {{ pharmacy.contactnumber }}</p>
-                    <p>✉️ {{ pharmacy.emailaddress }}</p>
-                    <p><strong>Status:</strong> {{ pharmacy.legalstatus }}</p>
-                    <a href="{{ url_for('pharmacy_details', pharmacy_id=pharmacy.id) }}"
-                       class="nav-button" style="display: inline-block; margin-top: 12px; font-size: 14px;">
-                        View Details
-                    </a>
-                </div>
-            {% endfor %}
-        </div>
+        <div id="pharmacyResults" style="display: flex; flex-wrap: wrap; gap: 20px; justify-content: center;"></div>
     </section>
 
-    <!-- Footer -->
     <footer>
         <h2>💊 PharmaLocate</h2>
         <p>Helping you find pharmacies when you need them.</p>
         <p>© 2026 PharmaLocate. All rights reserved.</p>
     </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Approved pharmacies from DB passed as JSON -->
+    <script>
+        const dbPharmacies = {{ pharmacies | tojson }};
+    </script>
+
+    <!-- samplePharmacies + checkOpeningStatus defined in script.js -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+    <script>
+        // ── Merge sample + DB into one list ───────────────────────────────────
+        // Sample pharmacies are normalised to match the DB shape.
+        const normalizedSamples = samplePharmacies.map(p => ({
+            id:           null,           // no DB id
+            pharmacyname: p.name,
+            location:     p.location,
+            address:      p.address,
+            contactnumber: p.phone,
+            emailaddress: "",
+            legalstatus:  "Licensed",
+            opening:      p.opening,
+            closing:      p.closing,
+            lat:          p.lat,
+            lng:          p.lng,
+            source:       "sample"
+        }));
+
+        const normalizedDB = dbPharmacies.map(p => ({
+            ...p,
+            address: p.location,
+            opening: null,
+            closing: null,
+            source:  "db"
+        }));
+
+        // All pharmacies in one array
+        const allPharmacies = [...normalizedSamples, ...normalizedDB];
+
+        // ── Map ───────────────────────────────────────────────────────────────
+        const map = L.map("map", {
+            scrollWheelZoom: false,  // désactivé par défaut, activé avec Ctrl
+            zoomControl:     true,
+            doubleClickZoom: true
+        }).setView([7.9465, -1.0232], 7);
+
+        // Zoom molette uniquement avec Ctrl enfoncé
+        map.on("focus", () => map.scrollWheelZoom.enable());
+        map.on("blur",  () => map.scrollWheelZoom.disable());
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            maxZoom: 19
+        }).addTo(map);
+
+        let activeMarkers = [];
+        let userMarker    = null;
+
+        function clearMarkers() {
+            activeMarkers.forEach(m => map.removeLayer(m));
+            activeMarkers = [];
+        }
+
+        function renderMarkers(list) {
+            clearMarkers();
+            const bounds = [];
+
+            list.forEach(p => {
+                if (!p.lat || !p.lng) return;
+
+                let statusHtml = "";
+                if (p.opening && p.closing) {
+                    const isOpen  = checkOpeningStatus(p.opening, p.closing);
+                    const label   = isOpen ? "🟢 OPEN NOW" : "🔴 CLOSED";
+                    const color   = isOpen ? "#16865b" : "#c0392b";
+                    statusHtml = `<span style="color:${color};font-weight:bold;">${label}</span><br>`;
+                }
+
+                const detailLink = p.source === "db" && p.id
+                    ? `<a href="/pharmacies/${p.id}"
+                          style="background:#16865b;color:white;padding:7px 12px;border-radius:5px;
+                                 text-decoration:none;font-size:13px;margin-right:6px;">
+                           Details
+                       </a>`
+                    : "";
+
+                const marker = L.marker([p.lat, p.lng]).addTo(map);
+                marker.bindPopup(`
+                    <div style="min-width:190px;font-family:Arial,sans-serif;">
+                        <strong style="font-size:15px;">${p.pharmacyname}</strong><br>
+                        <span style="color:#60736a;">📍 ${p.address || p.location}</span><br>
+                        <span style="color:#60736a;">📞 ${p.contactnumber}</span><br>
+                        ${p.opening ? `<span style="color:#60736a;">🕒 ${p.opening} – ${p.closing}</span><br>` : ""}
+                        ${statusHtml}
+                        <br>
+                        ${detailLink}
+                        <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}"
+                           target="_blank"
+                           style="background:#1a73e8;color:white;padding:7px 12px;border-radius:5px;
+                                  text-decoration:none;font-size:13px;">
+                            🗺️ Y aller
+                        </a>
+                    </div>
+                `);
+
+                activeMarkers.push(marker);
+                bounds.push([p.lat, p.lng]);
+            });
+
+            if (bounds.length > 1)        map.fitBounds(bounds, { padding: [40, 40] });
+            else if (bounds.length === 1) map.setView(bounds[0], 14);
+            else                          map.setView([7.9465, -1.0232], 7);
+        }
+
+        // ── Cards ─────────────────────────────────────────────────────────────
+        function renderCards(list) {
+            const container = document.getElementById("pharmacyResults");
+            const counter   = document.getElementById("resultCount");
+            container.innerHTML = "";
+            counter.textContent = `${list.length} pharmacie(s) found`;
+
+            if (list.length === 0) {
+                container.innerHTML = "<p>No pharmacies found for this location.</p>";
+                return;
+            }
+
+            list.forEach(p => {
+                let statusHtml = "";
+                if (p.opening && p.closing) {
+                    const isOpen = checkOpeningStatus(p.opening, p.closing);
+                    statusHtml = `<p class="${isOpen ? 'open-status' : 'closed-status'}">${isOpen ? "OPEN NOW" : "CLOSED"}</p>`;
+                }
+
+                const detailLink = p.source === "db" && p.id
+                    ? `<a href="/pharmacies/${p.id}" class="details-button">View Details</a>`
+                    : "";
+
+                const card = document.createElement("div");
+                card.className = "pharmacy-card";
+                card.innerHTML = `
+                    <h3>${p.pharmacyname}</h3>
+                    <p>📍 ${p.address || p.location}</p>
+                    <p>📞 ${p.contactnumber}</p>
+                    ${p.opening ? `<p>🕒 ${p.opening} – ${p.closing}</p>` : ""}
+                    ${statusHtml}
+                    ${detailLink}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // ── Search ────────────────────────────────────────────────────────────
+        function handleSearch() {
+            const q = document.getElementById("searchInput").value.trim().toLowerCase();
+            if (!q) { alert("Please enter a location."); return; }
+
+            const filtered = allPharmacies.filter(p =>
+                (p.location  || "").toLowerCase().includes(q) ||
+                (p.address   || "").toLowerCase().includes(q) ||
+                (p.pharmacyname || "").toLowerCase().includes(q)
+            );
+
+            renderMarkers(filtered);
+            renderCards(filtered);
+        }
+
+        // ── Controls ──────────────────────────────────────────────────────────
+        function locateUser() {
+            if (!navigator.geolocation) { alert("Geolocation not supported."); return; }
+            navigator.geolocation.getCurrentPosition(pos => {
+                const { latitude: lat, longitude: lng } = pos.coords;
+                if (userMarker) userMarker.setLatLng([lat, lng]);
+                else userMarker = L.circleMarker([lat, lng], {
+                    radius: 8, color: "#1a73e8", fillColor: "#4285f4", fillOpacity: 0.9
+                }).addTo(map).bindPopup("📍 You are here");
+                map.setView([lat, lng], 13);
+            }, () => alert("Unable to retrieve your location."));
+        }
+
+        function resetMap() {
+            document.getElementById("searchInput").value = "";
+            renderMarkers(allPharmacies);
+            renderCards(allPharmacies);
+        }
+
+        // ── Boot ──────────────────────────────────────────────────────────────
+        renderMarkers(allPharmacies);
+        renderCards(allPharmacies);
+    </script>
 
 </body>
 </html>
