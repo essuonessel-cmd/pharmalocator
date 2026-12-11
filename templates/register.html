@@ -12,9 +12,26 @@
 
 <body>
 
-    <header>
-        <h2>💊 PharmaLocate</h2>
-    </header>
+   <header>
+    <nav class="navbar">
+
+        <h2 class="logo">💊 PharmaLocate</h2>
+
+        <ul class="nav-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/login">Login</a></li>
+            <li><a href="/register">Register</a></li>
+            <li><a href="/pharmacies">Find Pharmacies</a></li>
+            <li><a href="/#about">About</a></li>
+            <li><a href="/#contact">Contact</a></li>
+        </ul>
+
+        <a href="/pharmacies" class="nav-button">
+            Find a Pharmacy
+        </a>
+
+    </nav>
+</header>
 
     <section class="register-container">
 
@@ -24,29 +41,45 @@
 
             <p>Register your pharmacy on PharmaLocate.</p>
 
-            <form>
+            <form method="POST" action="{{ url_for('register') }}">
 
-                <label>Full Name</label>
-                <input type="text" placeholder="Enter your full name" required>
+    <label>Full Name</label>
+    <input
+        type="text"
+        name="full_name"
+        placeholder="Enter your full name"
+        required
+    >
 
-                <label>Email Address</label>
-                <input type="email" placeholder="Enter your email" required>
+    <label>Email Address</label>
+    <input
+        type="email"
+        name="email"
+        placeholder="Enter your email"
+        required
+    >
 
-                <label>Phone Number</label>
-                <input type="tel" placeholder="Enter phone number" required>
+    <label>Password</label>
+    <input
+        type="password"
+        name="password"
+        placeholder="Create password"
+        minlength="8"
+        required
+    >
 
-                <label>Pharmacy Name</label>
-                <input type="text" placeholder="Enter pharmacy name" required>
+    <label>Confirm Password</label>
+    <input
+        type="password"
+        name="confirm_password"
+        placeholder="Confirm password"
+        required
+    >
 
-                <label>Password</label>
-                <input type="password" placeholder="Create password" required>
+    <button type="submit">Create Account</button>
 
-                <label>Confirm Password</label>
-                <input type="password" placeholder="Confirm password" required>
+</form>
 
-                <button type="submit">Create Account</button>
-
-            </form>
 
             <p class="login-link">
                 Already have an account?

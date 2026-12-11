@@ -549,3 +549,167 @@ footer {
         padding: 20px;
     }
 }
+
+#ownerMap {
+    height: 400px;
+    width: 100%;
+    border-radius: 12px;
+    margin-top: 15px;
+    z-index: 1;
+}
+
+
+/* =========================
+   ADMIN DASHBOARD
+========================= */
+
+.admin-container {
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 20px;
+}
+
+.admin-container h1 {
+    color: #087f5b;
+    margin-bottom: 10px;
+}
+
+.admin-container > p {
+    color: #666;
+    margin-bottom: 30px;
+}
+
+.admin-summary {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+}
+
+.admin-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    flex: 1;
+    min-width: 200px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.admin-card h3 {
+    color: #555;
+}
+
+.admin-card p {
+    font-size: 30px;
+    font-weight: bold;
+    color: #087f5b;
+    margin-top: 10px;
+}
+
+.admin-table-section {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    overflow-x: auto;
+}
+
+.admin-table-section h2 {
+    color: #087f5b;
+    margin-bottom: 20px;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+.admin-table-section table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 750px;
+}
+
+.admin-table-section th,
+.admin-table-section td {
+    padding: 14px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+}
+
+.admin-table-section th {
+    background: #087f5b;
+    color: white;
+}
+
+.admin-status {
+    background: #fff3cd;
+    color: #856404;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+
+.approve-btn,
+.reject-btn {
+    padding: 9px 13px;
+    border: none;
+    border-radius: 5px;
+    color: white;
+    cursor: pointer;
+    margin: 3px;
+}
+
+.approve-btn {
+    background: #087f5b;
+}
+
+.reject-btn {
+    background: #dc3545;
+}
+
+.approve-btn:hover {
+    background: #066b4d;
+}
+
+.reject-btn:hover {
+    background: #b02a37;
+}
+
+@media (max-width: 600px) {
+    .admin-container {
+        padding: 12px;
+    }
+
+    .admin-table-section {
+        padding: 15px;
+    }
+}
+
+/* PHARMACY REGISTRATION STATUS */
+
+.approved-status {
+    display: inline-block;
+    padding: 8px 16px;
+    background-color: #d4edda;
+    color: #155724;
+    border-radius: 20px;
+    font-weight: bold;
+}
+
+.rejected-status {
+    display: inline-block;
+    padding: 8px 16px;
+    background-color: #f8d7da;
+    color: #721c24;
+    border-radius: 20px;
+    font-weight: bold;
+}
+
+.pending-status {
+    display: inline-block;
+    padding: 8px 16px;
+    background-color: #fff3cd;
+    color: #856404;
+    border-radius: 20px;
+    font-weight: bold;
+}

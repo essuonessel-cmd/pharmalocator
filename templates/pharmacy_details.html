@@ -18,30 +18,59 @@
 <body>
 
     <!-- Navigation -->
-    <header>
-        <nav class="navbar">
+   <header>
+    <nav class="navbar">
 
-            <h2 class="logo">💊 PharmaLocate</h2>
+        <h2 class="logo">💊 PharmaLocate</h2>
 
-            <ul class="nav-links">
-                <li><a href="index.html">Home</a></li>
-                <li><a href="pharmacies.html">Find Pharmacies</a></li>
-                <li><a href="login.html">Login</a></li>
-            </ul>
+        <ul class="nav-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/pharmacies">Find Pharmacies</a></li>
+            <li><a href="/login">Login</a></li>
+        </ul>
 
-        </nav>
-    </header>
+    </nav>
+</header>
 
     <!-- Pharmacy Details -->
     <section class="details-container">
 
         <h1>Pharmacy Information</h1>
 
-        <div id="pharmacyDetails" class="details-card">
+       <div id="pharmacyDetails" class="details-card">
 
-            <p>Loading pharmacy information...</p>
+       <h2>{{ pharmacy.pharmacy_name }}</h2>
 
-        </div>
+       <p>
+        <strong>Location:</strong>
+        {{ pharmacy.location }}
+       </p>
+
+       <p>
+         <strong>Address:</strong>
+         {{ pharmacy.address }}
+       </p>
+
+       <p>
+        <strong>Phone:</strong>
+        <a href="tel:{{ pharmacy.phone }}">{{ pharmacy.phone }}</a>
+       </p>
+
+      <p>
+        <strong>Operating Hours:</strong>
+        {{ pharmacy.opening_time or "Not provided" }}
+        -
+        {{ pharmacy.closing_time or "Not provided" }}
+      </p>
+
+      <p>
+        <strong>About:</strong>
+        {{ pharmacy.description or "No description available." }}
+      </p>
+
+       <p id="openingStatus"></p>
+
+  </div>
 
         <a href="pharmacies.html" class="back-button">
             ← Back to Pharmacies
@@ -53,6 +82,51 @@
     <section class="map-section">
 
         <h2>Pharmacy Location</h2>
+
+        <section class="dashboard-card">
+
+    <h2>Weekly Operating Hours</h2>
+
+    <div id="openingStatus">
+    Checking opening status...
+</div>
+
+    {% if weekly_hours %}
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Day</th>
+                    <th>Operating Hours</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in weekly_hours %}
+                <tr>
+                    <td>{{ item.day }}</td>
+
+                    <td>
+                        {% if item.is_closed %}
+                            Closed
+                        {% elif item.opening_time and item.closing_time %}
+                            {{ item.opening_time }} - {{ item.closing_time }}
+                        {% else %}
+                            Hours not provided
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    {% else %}
+
+        <p>Operating hours have not been provided.</p>
+
+    {% endif %}
+
+</section>
 
         <div id="map"></div> 
 
@@ -74,7 +148,12 @@
     
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-<script src="../static/script.js"></script>
+<script>
+    window.pharmacy = {{ pharmacy | tojson }};
+    window.weeklyHours = {{ weekly_hours | tojson }};
+</script>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
 
 </body>
 </html>

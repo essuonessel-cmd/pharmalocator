@@ -1,46 +1,6 @@
-// SAMPLE PHARMACY DATA
+// Sample pharmarcy array
 
-const pharmacies = [
-    {
-        id: 1,
-        name: "Sligh Pharmacy One",
-        location: "Accra",
-        address: "Osu, Accra",
-        phone: "0240000001",
-        opening: "08:00",
-        closing: "22:00"
-    },
-
-    {
-        id: 2,
-        name: "Sligh Pharmacy Two",
-        location: "Kumasi",
-        address: "Adum, Kumasi",
-        phone: "0240000002",
-        opening: "07:00",
-        closing: "21:00"
-    },
-
-    {
-        id: 3,
-        name: "Sligh Pharmacy Three",
-        location: "Tema",
-        address: "Community 1, Tema",
-        phone: "0240000003",
-        opening: "00:00",
-        closing: "23:59"
-    },
-
-    {
-        id: 4,
-        name: "Sligh Pharmacy Four",
-        location: "Accra",
-        address: "Madina, Accra",
-        phone: "0240000004",
-        opening: "09:00",
-        closing: "20:00"
-    }
-];
+const pharmacies = window.pharmacies || [];
 
 
 // CHECK PHARMACY OPENING STATUS
@@ -85,45 +45,121 @@ function displayPharmacies(pharmacyList) {
 
     if (resultCount) {
         resultCount.textContent =
-            `Found ${pharmacyList.length} sample pharmacies`;
+            `Found ${pharmacyList.length} pharmacies`;
     }
 
     if (pharmacyList.length === 0) {
-
-        results.innerHTML = "<p>No pharmacies found in this location.</p>";
-
+        results.innerHTML = "<p>No approved pharmacies found.</p>";
         return;
     }
 
+    // Get current Ghana day and time
+    const ghanaTime = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Africa/Accra",
+        weekday: "long",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23"
+    }).formatToParts(new Date());
+
+    const today = ghanaTime.find(
+        part => part.type === "weekday"
+    ).value;
+
+    const currentTime =
+        ghanaTime.find(part => part.type === "hour").value +
+        ":" +
+        ghanaTime.find(part => part.type === "minute").value;
+
+    const days = [
+        "Monday", "Tuesday", "Wednesday",
+        "Thursday", "Friday", "Saturday", "Sunday"
+    ];
+
     pharmacyList.forEach(pharmacy => {
 
-        const isOpen = checkOpeningStatus(
-            pharmacy.opening,
-            pharmacy.closing
+        const weeklyHours = pharmacy.weekly_hours || [];
+
+        const todaySchedule = weeklyHours.find(
+            item => item.day === today
         );
 
-        const status = isOpen ? "OPEN NOW" : "CLOSED";
+        let status = "HOURS NOT AVAILABLE";
+        let statusClass = "closed-status";
+        let displayHours = "Not provided";
 
-        const statusClass = isOpen
-            ? "open-status"
-            : "closed-status";
+        if (todaySchedule) {
+
+            if (todaySchedule.is_closed) {
+
+                status = "CLOSED TODAY";
+                displayHours = "Closed";
+
+            } else {
+
+                const opening = todaySchedule.opening_time;
+                const closing = todaySchedule.closing_time;
+
+                displayHours = `${opening} - ${closing}`;
+
+                if (opening && closing) {
+
+                    let isOpen = false;
+
+                    if (opening < closing) {
+                        isOpen =
+                            currentTime >= opening &&
+                            currentTime < closing;
+                    } else {
+                        isOpen = currentTime >= opening;
+                    }
+
+                    // Check whether yesterday's overnight
+                    // schedule is still active.
+                    const todayIndex = days.indexOf(today);
+                    const previousDay =
+                        days[(todayIndex + 6) % 7];
+
+                    const previousSchedule = weeklyHours.find(
+                        item => item.day === previousDay
+                    );
+
+                    if (
+                        !isOpen &&
+                        previousSchedule &&
+                        !previousSchedule.is_closed &&
+                        previousSchedule.opening_time >
+                            previousSchedule.closing_time &&
+                        currentTime < previousSchedule.closing_time
+                    ) {
+                        isOpen = true;
+                    }
+
+                    status = isOpen ? "OPEN NOW" : "CLOSED NOW";
+
+                    statusClass = isOpen
+                        ? "open-status"
+                        : "closed-status";
+                }
+            }
+        }
 
         const card = document.createElement("div");
 
         card.className = "pharmacy-card";
 
         card.innerHTML = `
-            <h3>${pharmacy.name}</h3>
+            <h3>${pharmacy.pharmacy_name}</h3>
 
-            <p>📍 ${pharmacy.address}</p>
+            <p>📍 ${pharmacy.address}, ${pharmacy.location}</p>
 
             <p>📞 ${pharmacy.phone}</p>
 
-            <p>🕒 ${pharmacy.opening} - ${pharmacy.closing}</p>
+            <p>🕒 Today's Hours: ${displayHours}</p>
 
             <p class="${statusClass}">${status}</p>
 
-            <a href="pharmacy_details.html?id=${pharmacy.id}"
+            <a href="/pharmacy-details?id=${pharmacy.id}"
                class="details-button">
                View Details
             </a>
@@ -132,9 +168,7 @@ function displayPharmacies(pharmacyList) {
         results.appendChild(card);
 
     });
-
 }
-
 
 // SEARCH PHARMACIES
 
@@ -145,22 +179,58 @@ function searchPharmacies() {
         .value.trim()
         .toLowerCase();
 
-    if (searchInput === "") {
+    const openOnly = document.getElementById("openNowFilter")?.checked || false;
 
-        alert("Please enter a location.");
+    let filteredPharmacies = pharmacies.filter(pharmacy => {
 
-        return;
-    }
+        const location = (pharmacy.location || "").toLowerCase();
+        const address = (pharmacy.address || "").toLowerCase();
+        const name = (pharmacy.pharmacy_name || "").toLowerCase();
 
-    const filteredPharmacies = pharmacies.filter(pharmacy => {
+        const matchesSearch =
+            location.includes(searchInput) ||
+            address.includes(searchInput) ||
+            name.includes(searchInput);
 
-        return pharmacy.location.toLowerCase().includes(searchInput) ||
-               pharmacy.address.toLowerCase().includes(searchInput);
-
+        return matchesSearch;
     });
 
-    displayPharmacies(filteredPharmacies);
+    if (openOnly) {
+        filteredPharmacies = filteredPharmacies.filter(pharmacy => {
 
+            const weeklyHours = pharmacy.weekly_hours || [];
+
+            const ghanaParts = new Intl.DateTimeFormat("en-GB", {
+                timeZone: "Africa/Accra",
+                weekday: "long",
+                hour: "2-digit",
+                minute: "2-digit",
+                hourCycle: "h23"
+            }).formatToParts(new Date());
+
+            const today = ghanaParts.find(
+                part => part.type === "weekday"
+            ).value;
+
+            const currentTime =
+                ghanaParts.find(part => part.type === "hour").value +
+                ":" +
+                ghanaParts.find(part => part.type === "minute").value;
+
+            const todaySchedule = weeklyHours.find(
+                item => item.day === today
+            );
+
+            if (!todaySchedule || todaySchedule.is_closed) {
+                return false;
+            }
+
+            return currentTime >= todaySchedule.opening_time &&
+                   currentTime < todaySchedule.closing_time;
+        });
+    }
+
+    displayPharmacies(filteredPharmacies);
 }
 
 
@@ -176,131 +246,314 @@ if (document.getElementById("pharmacyResults")) {
 
 function showPharmacyDetails() {
 
-    const detailsContainer = document.getElementById(
-        "pharmacyDetails"
-    );
+    const pharmacy = window.pharmacy;
+
+    const detailsContainer = document.getElementById("pharmacyDetails");
 
     if (!detailsContainer) return;
 
-    // Get pharmacy ID from the URL
-
-    const params = new URLSearchParams(window.location.search);
-
-    const pharmacyId = Number(params.get("id"));
-
-    // Find the selected pharmacy
-
-    const pharmacy = pharmacies.find(
-        item => item.id === pharmacyId
-    );
-
-    // Check whether pharmacy exists
-
     if (!pharmacy) {
-
-        detailsContainer.innerHTML = `
-            <h2>Pharmacy Not Found</h2>
-            <p>We couldn't find this pharmacy.</p>
-        `;
-
+        detailsContainer.innerHTML = "<h2>Pharmacy not found.</h2>";
         return;
     }
 
-    // Check opening status
+    const opening = pharmacy.opening_time;
+    const closing = pharmacy.closing_time;
 
-    const isOpen = checkOpeningStatus(
-        pharmacy.opening,
-        pharmacy.closing
-    );
+    const hasHours = opening && closing;
 
-    const status = isOpen ? "OPEN NOW" : "CLOSED";
+    const isOpen = hasHours
+        ? checkOpeningStatus(opening, closing)
+        : false;
+
+    const status = !hasHours
+        ? "HOURS NOT AVAILABLE"
+        : isOpen ? "OPEN NOW" : "CLOSED";
 
     const statusClass = isOpen
         ? "open-status"
         : "closed-status";
 
-    // Display pharmacy information
-
     detailsContainer.innerHTML = `
 
-        <h2>${pharmacy.name}</h2>
+        <h2>${pharmacy.pharmacy_name}</h2>
 
         <p><strong>Location:</strong> ${pharmacy.location}</p>
 
         <p><strong>Address:</strong> ${pharmacy.address}</p>
 
-        <p><strong>Phone:</strong> ${pharmacy.phone}</p>
-
-        <p>
-            <strong>Operating Hours:</strong>
-            ${pharmacy.opening} - ${pharmacy.closing}
+        <p><strong>Phone:</strong>
+            <a href="tel:${pharmacy.phone}">${pharmacy.phone}</a>
         </p>
 
-        <p class="${statusClass}">
-            ${status}
+        <p><strong>Operating Hours:</strong>
+            ${hasHours ? opening + " - " + closing : "Not provided"}
         </p>
 
-        <a href="tel:${pharmacy.phone}"
-           class="details-button">
-           Call Pharmacy
+        <p><strong>About:</strong>
+            ${pharmacy.description || "No description available."}
+        </p>
+
+        <p class="${statusClass}">${status}</p>
+
+        <a href="tel:${pharmacy.phone}" class="details-button">
+            Call Pharmacy
         </a>
 
     `;
-
 }
 
 
-// RUN DETAILS FUNCTION
+// Run the function to 
 
 showPharmacyDetails();
 
 // INTERACTIVE PHARMACY MAP
 
+
 function initializePharmacyMap() {
 
     const mapElement = document.getElementById("map");
 
-    if (!mapElement) return;
+    if (!mapElement || typeof L === "undefined") return;
 
-    // Get pharmacy ID from URL
-    const params = new URLSearchParams(window.location.search);
-    const pharmacyId = Number(params.get("id"));
-
-    // Find selected pharmacy
-    const pharmacy = pharmacies.find(
-        item => item.id === pharmacyId
-    );
+    const pharmacy = window.pharmacy;
 
     if (!pharmacy) return;
 
-    // Sample coordinates for testing
-    const locations = {
-        1: [5.5560, -0.1969],
-        2: [6.6885, -1.6244],
-        3: [5.6698, -0.0166],
-        4: [5.6650, -0.1630]
-    };
+    const latitude = Number(pharmacy.latitude);
+    const longitude = Number(pharmacy.longitude);
 
-    const coordinates = locations[pharmacy.id];
+    if (
+        pharmacy.latitude == null ||
+        pharmacy.longitude == null ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        latitude < -90 || latitude > 90 ||
+        longitude < -180 || longitude > 180
+    ) {
+        mapElement.innerHTML = "Pharmacy location is not available.";
+        return;
+    }
 
-    // Create map
+    const coordinates = [latitude, longitude];
+
     const map = L.map("map").setView(coordinates, 15);
 
-    // Load OpenStreetMap tiles
-    L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=cb1_5lk3_1_79c6a8b92a57947ed8e65086", {
-        
-            attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
-        }
-    ).addTo(map);
+    L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
 
-    // Add pharmacy marker
     L.marker(coordinates)
         .addTo(map)
-        .bindPopup(`<b>${pharmacy.name}</b><br>${pharmacy.address}`)
+        .bindPopup(
+            `<b>${pharmacy.pharmacy_name}</b><br>${pharmacy.address}`
+        )
         .openPopup();
-
 }
 
 // Initialize map
 initializePharmacyMap();
+
+// PHARMACY OWNER LOCATION MAP
+
+function initializeOwnerMap() {
+
+    const mapElement = document.getElementById("ownerMap");
+
+    if (!mapElement || typeof L === "undefined") {
+        return;
+    }
+
+    // Default map position: Accra, Ghana
+    const map = L.map("ownerMap").setView([5.6037, -0.1870], 12);
+
+    // Load map tiles
+    L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
+         attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let marker;
+
+    // Select location by clicking the map
+    map.on("click", function(event) {
+
+        const latitude = event.latlng.lat;
+        const longitude = event.latlng.lng;
+
+        if (marker) {
+            map.removeLayer(marker);
+        }
+
+        marker = L.marker([latitude, longitude]).addTo(map);
+
+        marker.bindPopup("Selected Pharmacy Location").openPopup();
+
+        document.getElementById("latitude").value = latitude;
+        document.getElementById("longitude").value = longitude;
+
+    });
+
+}
+
+initializeOwnerMap();
+
+function updateOpeningStatus() {
+
+    const statusElement = document.getElementById("openingStatus");
+
+    if (!statusElement) return;
+
+    const weeklyHours = window.weeklyHours || [];
+
+    // Get current Ghana day and time
+    const ghanaTime = new Date().toLocaleString("en-GB", {
+        timeZone: "Africa/Accra",
+        weekday: "long",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23"
+    });
+
+    const parts = ghanaTime.split(" ");
+
+    const today = parts[0];
+    const currentTime = parts[1];
+
+    const todayHours = weeklyHours.find(
+        item => item.day === today
+    );
+
+    if (!todayHours) {
+        statusElement.textContent = "Opening hours unavailable";
+        return;
+    }
+
+    if (todayHours.is_closed) {
+        statusElement.textContent = "CLOSED TODAY";
+        statusElement.style.color = "red";
+        return;
+    }
+
+    const opening = todayHours.opening_time;
+    const closing = todayHours.closing_time;
+
+    if (!opening || !closing) {
+        statusElement.textContent = "Opening hours unavailable";
+        return;
+    }
+
+    const isOpen = currentTime >= opening && currentTime < closing;
+
+    if (isOpen) {
+        statusElement.textContent = "OPEN NOW";
+        statusElement.style.color = "green";
+    } else {
+        statusElement.textContent = "CLOSED NOW";
+        statusElement.style.color = "red";
+    }
+}
+
+// Update status immediately
+updateOpeningStatus();
+
+// Refresh status every minute
+setInterval(updateOpeningStatus, 60000);
+
+function findNearbyPharmacies() {
+
+    const message = document.getElementById("locationMessage");
+
+    if (!navigator.geolocation) {
+        message.textContent = "Your browser does not support location services.";
+        return;
+    }
+
+    message.textContent = "Getting your location...";
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            const userLat = position.coords.latitude;
+            const userLon = position.coords.longitude;
+
+            function calculateDistance(lat1, lon1, lat2, lon2) {
+
+                const earthRadius = 6371;
+
+                const dLat = (lat2 - lat1) * Math.PI / 180;
+                const dLon = (lon2 - lon1) * Math.PI / 180;
+
+                const a =
+                    Math.sin(dLat / 2) ** 2 +
+                    Math.cos(lat1 * Math.PI / 180) *
+                    Math.cos(lat2 * Math.PI / 180) *
+                    Math.sin(dLon / 2) ** 2;
+
+                const c = 2 * Math.atan2(
+                    Math.sqrt(a),
+                    Math.sqrt(1 - a)
+                );
+
+                return earthRadius * c;
+            }
+
+            const nearbyPharmacies = pharmacies
+                .filter(pharmacy =>
+                    pharmacy.latitude != null &&
+                    pharmacy.longitude != null &&
+                    Number.isFinite(Number(pharmacy.latitude)) &&
+                    Number.isFinite(Number(pharmacy.longitude))
+                )
+                .map(pharmacy => {
+
+                    const distance = calculateDistance(
+                        userLat,
+                        userLon,
+                        Number(pharmacy.latitude),
+                        Number(pharmacy.longitude)
+                    );
+
+                    return {
+                        ...pharmacy,
+                        distanceKm: distance
+                    };
+
+                })
+                .sort((a, b) => a.distanceKm - b.distanceKm);
+
+            if (nearbyPharmacies.length === 0) {
+                message.textContent =
+                    "No pharmacies with available map locations were found.";
+                displayPharmacies([]);
+                return;
+            }
+
+            message.textContent =
+                "Pharmacies sorted by distance from your location.";
+
+            displayPharmacies(nearbyPharmacies);
+
+        },
+
+        function(error) {
+
+            if (error.code === 1) {
+                message.textContent = "Location permission was denied.";
+            } else if (error.code === 2) {
+                message.textContent = "Your location could not be determined.";
+            } else {
+                message.textContent = "Location request timed out.";
+            }
+
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0
+        }
+
+    );
+}

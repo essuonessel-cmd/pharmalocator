@@ -17,36 +17,45 @@
         <nav class="navbar">
             <h2 class="logo">💊 PharmaLocate</h2>
 
-            <ul class="nav-links">
-                <li><a href="../index.html">Home</a></li>
-                <li><a href="pharmacies.html">Find Pharmacies</a></li>
-                <li><a href="#about">About</a></li>
-            </ul>
+           <ul class="nav-links">
+    <li><a href="/">Home</a></li>
+    <li><a href="/pharmacies">Find Pharmacies</a></li>
+    <li><a href="#about">About</a></li>
+</ul>
 
-            <a href="login.html" class="nav-button">Login</a>
+<a href="/login" class="nav-button">Login</a>
         </nav>
     </header>
 
     <!-- Search Section -->
     <section class="pharmacy-search">
+        <label class="filter-option">
+    <input type="checkbox" id="openNowFilter" onchange="searchPharmacies()">
+    Show only pharmacies that are OPEN NOW
+</label>
 
         <h1>Find Pharmacies Near You</h1>
 
         <p>Search for pharmacies by city, town or area.</p>
 
         <div class="search-box">
-
-            <input
-                type="text"
-                id="pharmacySearch"
-                placeholder="Enter location..."
-            >
-
+<input
+    type="text"
+    id="pharmacySearch"
+    placeholder="Enter pharmacy name or location..."
+    oninput="searchPharmacies()"
+>
             <button onclick="searchPharmacies()">
                 Search
             </button>
 
         </div>
+
+        <button onclick="findNearbyPharmacies()" class="location-button">
+    📍 Use My Current Location
+</button>
+
+<p id="locationMessage"></p>
 
     </section>
 
@@ -80,7 +89,12 @@
 
     </footer>
 
-    <script src="../static/script.js"></script>
+<script>
+    window.pharmacies = {{ pharmacies | tojson }};
+    console.log("Pharmacy data:", window.pharmacies);
+</script>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
 
 </body>
 </html>
