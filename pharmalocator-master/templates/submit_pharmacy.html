@@ -1,0 +1,280 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submit a Pharmacy | PharmaLocate</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        .submit-container { max-width: 700px; margin: 50px auto; padding: 0 20px 60px; }
+        .submit-container h1 { color: #173e30; margin-bottom: 8px; }
+        .submit-container > p { color: #60736a; margin-bottom: 30px; }
+
+        .submit-box {
+            background: white; padding: 35px;
+            border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .field { margin-bottom: 18px; }
+        .field label { display: block; font-weight: bold; margin-bottom: 6px; color: #263b32; font-size: 14px; }
+        .field input, .field select {
+            width: 100%; padding: 11px 13px;
+            border: 1px solid #d0ddd5; border-radius: 6px;
+            font-size: 14px; outline: none; font-family: inherit;
+            transition: border-color .2s;
+        }
+        .field input:focus, .field select:focus { border-color: #16865b; }
+        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        /* Extra field that appears conditionally */
+        .extra-field {
+            display: none;
+            margin-top: -8px;
+            margin-bottom: 18px;
+            background: #f0faf5;
+            border: 1px solid #c3e6cb;
+            border-radius: 8px;
+            padding: 16px;
+        }
+        .extra-field.visible { display: block; }
+        .extra-field label { display: block; font-weight: bold; margin-bottom: 6px; color: #155724; font-size: 14px; }
+        .extra-field input {
+            width: 100%; padding: 11px 13px;
+            border: 1px solid #c3e6cb; border-radius: 6px;
+            font-size: 14px; outline: none;
+        }
+        .extra-field input:focus { border-color: #16865b; }
+        .extra-field .hint { font-size: 12px; color: #60736a; margin-top: 5px; }
+
+        /* Suspended warning box */
+        .suspended-warning {
+            display: none;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 18px;
+            color: #721c24;
+            font-size: 14px;
+        }
+        .suspended-warning.visible { display: block; }
+        .suspended-warning strong { display: block; margin-bottom: 4px; font-size: 15px; }
+
+        /* Map */
+        #pickMap { width: 100%; height: 300px; border-radius: 8px; margin-top: 10px; border: 1px solid #d0ddd5; }
+        .map-hint { font-size: 13px; color: #60736a; margin-top: 6px; }
+
+        .submit-btn {
+            width: 100%; padding: 14px;
+            background: #16865b; color: white;
+            border: none; border-radius: 6px;
+            font-size: 16px; cursor: pointer; margin-top: 10px;
+            transition: background .2s, opacity .2s;
+        }
+        .submit-btn:hover:not(:disabled) { background: #116b47; }
+        .submit-btn:disabled {
+            background: #adb5bd; cursor: not-allowed; opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <nav class="navbar">
+            <a href="{{ url_for('index') }}" style="text-decoration:none;"><h2 class="logo">💊 PharmaLocate</h2></a>
+            <ul class="nav-links">
+                <li><a href="{{ url_for('index') }}">Home</a></li>
+                <li><a href="{{ url_for('pharmacies') }}">Find Pharmacies</a></li>
+                <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                <li><a href="{{ url_for('logout') }}">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div style="padding: 10px 8%;">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="submit-container">
+        <h1>Submit a Pharmacy</h1>
+        <p>Fill in the details below. Your submission will be reviewed by an admin before appearing on the map.</p>
+
+        <div class="submit-box">
+            <form method="POST" action="{{ url_for('submit_pharmacy') }}" id="submitForm">
+
+                <div class="field">
+                    <label>Pharmacy Name *</label>
+                    <input type="text" name="pharmacyname" placeholder="e.g. HealthPlus Pharmacy" required>
+                </div>
+
+                <div class="field">
+                    <label>Owner / Contact Person *</label>
+                    <input type="text" name="ownerdetails" placeholder="Full name of owner or manager" required>
+                </div>
+
+                <div class="field">
+                    <label>Location (City / Area) *</label>
+                    <input type="text" name="location" placeholder="e.g. Accra, Kumasi, Tema..." required>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label>Contact Number *</label>
+                        <input type="tel" name="contactnumber" placeholder="0240000000" required>
+                    </div>
+                    <div class="field">
+                        <label>Email Address *</label>
+                        <input type="email" name="emailaddress" placeholder="pharmacy@email.com" required>
+                    </div>
+                </div>
+
+                <!-- Legal status selector -->
+                <div class="field">
+                    <label>Legal Status *</label>
+                    <select name="legalstatus" id="legalStatus" required onchange="handleStatusChange(this.value)">
+                        <option value="">-- Select a status --</option>
+                        <option value="Licensed">Licensed</option>
+                        <option value="Pending">Pending License</option>
+                        <option value="Suspended">Suspended</option>
+                    </select>
+                </div>
+
+                <!-- Licensed → license number -->
+                <div class="extra-field" id="fieldLicensed">
+                    <label>🏅 License Registration Number *</label>
+                    <input type="text" name="license_number" id="licenseNumber"
+                           placeholder="e.g. GHS-LIC-2024-00123">
+                    <p class="hint">Enter the official license number issued by the regulatory authority.</p>
+                </div>
+
+                <!-- Pending → application number -->
+                <div class="extra-field" id="fieldPending">
+                    <label>📋 Application / Reference Number *</label>
+                    <input type="text" name="application_number" id="applicationNumber"
+                           placeholder="e.g. APP-2024-00456">
+                    <p class="hint">Enter the reference number of your pending license application.</p>
+                </div>
+
+                <!-- Suspended → blocked -->
+                <div class="suspended-warning" id="suspendedWarning">
+                    <strong>⛔ Submission not allowed</strong>
+                    Pharmacies with a <strong>Suspended</strong> license cannot be submitted.
+                    Please contact the regulatory authority to resolve your license status before registering.
+                </div>
+
+                <!-- GPS map -->
+                <div class="field">
+                    <label>📍 Pin Location on Map</label>
+                    <p class="map-hint">Click on the map to place the pharmacy marker and auto-fill the GPS coordinates.</p>
+                    <div id="pickMap"></div>
+                    <div class="field-row" style="margin-top: 10px;">
+                        <div class="field" style="margin-bottom:0;">
+                            <label>Latitude</label>
+                            <input type="number" step="any" name="lat" id="latInput" placeholder="Click map to fill">
+                        </div>
+                        <div class="field" style="margin-bottom:0;">
+                            <label>Longitude</label>
+                            <input type="number" step="any" name="lng" id="lngInput" placeholder="Click map to fill">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submitBtn">📤 Submit for Review</button>
+
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <h2>💊 PharmaLocate</h2>
+        <p>© 2026 PharmaLocate. All rights reserved.</p>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // ── Legal status logic ────────────────────────────────────────────────
+
+        function handleStatusChange(value) {
+            // Hide all conditional elements first
+            document.getElementById("fieldLicensed").classList.remove("visible");
+            document.getElementById("fieldPending").classList.remove("visible");
+            document.getElementById("suspendedWarning").classList.remove("visible");
+
+            // Remove required from both extra inputs
+            document.getElementById("licenseNumber").required     = false;
+            document.getElementById("applicationNumber").required = false;
+
+            const btn = document.getElementById("submitBtn");
+
+            if (value === "Licensed") {
+                document.getElementById("fieldLicensed").classList.add("visible");
+                document.getElementById("licenseNumber").required = true;
+                btn.disabled = false;
+                btn.textContent = "📤 Submit for Review";
+
+            } else if (value === "Pending") {
+                document.getElementById("fieldPending").classList.add("visible");
+                document.getElementById("applicationNumber").required = true;
+                btn.disabled = false;
+                btn.textContent = "📤 Submit for Review";
+
+            } else if (value === "Suspended") {
+                document.getElementById("suspendedWarning").classList.add("visible");
+                btn.disabled = true;
+                btn.textContent = "⛔ Submission Disabled";
+
+            } else {
+                // No selection yet
+                btn.disabled = false;
+                btn.textContent = "📤 Submit for Review";
+            }
+        }
+
+        // ── Map ───────────────────────────────────────────────────────────────
+
+        const pickMap = L.map("pickMap", {
+            scrollWheelZoom: false,
+            zoomControl:     true,
+            doubleClickZoom: true
+        }).setView([7.9465, -1.0232], 7);
+
+        pickMap.on("focus", () => pickMap.scrollWheelZoom.enable());
+        pickMap.on("blur",  () => pickMap.scrollWheelZoom.disable());
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(pickMap);
+
+        let pinMarker = null;
+
+        pickMap.on("click", function(e) {
+            const { lat, lng } = e.latlng;
+            document.getElementById("latInput").value = lat.toFixed(6);
+            document.getElementById("lngInput").value = lng.toFixed(6);
+
+            if (pinMarker) {
+                pinMarker.setLatLng([lat, lng]);
+            } else {
+                pinMarker = L.marker([lat, lng]).addTo(pickMap);
+                pinMarker.bindPopup("📍 Pharmacy location").openPopup();
+            }
+        });
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(pos => {
+                pickMap.setView([pos.coords.latitude, pos.coords.longitude], 13);
+            });
+        }
+    </script>
+
+</body>
+</html>
+
