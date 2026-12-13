@@ -261,13 +261,17 @@ def dashboard():
     )
 
 
+
 @app.route("/save-pharmacy", methods=["POST"])
 def save_pharmacy():
 
     # Check whether a user is logged in
     if "user_id" not in session:
         flash("Please log in before registering a pharmacy.")
-        return redirect(url_for("larmacyName")
+        return redirect(url_for("login"))
+
+    # Get form data
+    pharmacy_name = request.form.get("pharmacyName")
     location = request.form.get("location")
     address = request.form.get("address")
     phone = request.form.get("phone")
@@ -276,10 +280,10 @@ def save_pharmacy():
     latitude = request.form.get("latitude")
     longitude = request.form.get("longitude")
 
+    # Validate required fields
     if not all([pharmacy_name, location, address, phone]):
         flash("Please complete all required pharmacy fields.")
         return redirect(url_for("dashboard"))
-ogin"))
 
     # Only pharmacy owners can register pharmacies
     if session.get("user_role") != "owner":
@@ -288,7 +292,6 @@ ogin"))
 
     print("RECEIVED FORM DATA:", request.form)
 
-    pharmacy_name = request.form.get("ph
     connection = get_db_connection()
 
     connection.execute("""
