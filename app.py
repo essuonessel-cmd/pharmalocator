@@ -229,8 +229,10 @@ def pharmacies():
 
     return render_template(
         "pharmacies.html",
-        pharmacies=pharmacy_list
+        pharmacies=pharmacy_list,
+        google_maps_api_key=os.environ.get("GOOGLE_MAPS_API_KEY")
     )
+
 
 @app.route("/dashboard")
 def dashboard():

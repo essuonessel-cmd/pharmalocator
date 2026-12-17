@@ -557,3 +557,127 @@ function findNearbyPharmacies() {
 
     );
 }
+
+// GOOGLE MAPS: DISPLAY ALL APPROVED PHARMACIES
+
+function initPharmacyMap() {
+
+    const mapElement = document.getElementById("pharmacyMap");
+
+    if (!mapElement) return;
+
+    // Default map position: Accra, Ghana
+    const map = new google.maps.Map(mapElement, {
+        center: { lat: 5.6037, lng: -0.1870 },
+        zoom: 11
+    });
+
+    const infoWindow = new google.maps.InfoWindow();
+
+    const bounds = new google.maps.LatLngBounds();
+
+    let markerCount = 0;
+
+    // Escape pharmacy data before displaying it in HTML
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[character]);
+    }
+
+    pharmacies.forEach(pharmacy => {
+
+        if (
+            pharmacy.latitude == null ||
+            pharmacy.longitude == null
+        ) {
+            return;
+        }
+
+        const latitude = Number(pharmacy.latitude);
+        const longitude = Number(pharmacy.longitude);
+
+        if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 || latitude > 90 ||
+            longitude < -180 || longitude > 180
+        ) {
+            return;
+        }
+
+        const position = {
+            lat: latitude,
+            lng: longitude
+        };
+
+        const marker = new google.maps.Marker({
+            position: position,
+            map: map,
+            title: pharmacy.pharmacy_name
+        });
+
+        markerCount++;
+
+        bounds.extend(position);
+
+        const weeklyHours = (pharmacy.weekly_hours || [])
+            .map(hour => {
+                const hours = hour.is_closed
+                    ? "Closed"
+                    : `${escapeHTML(hour.opening_time)} - ${escapeHTML(hour.closing_time)}`;
+
+                return `<p>${escapeHTML(hour.day)}: ${hours}</p>`;
+            })
+            .join("");
+
+        const infoContent = `
+            <div style="max-width:250px">
+                <h3>${escapeHTML(pharmacy.pharmacy_name)}</h3>
+
+                <p>📍 ${escapeHTML(pharmacy.address)}</p>
+
+                <p>${escapeHTML(pharmacy.location)}</p>
+
+                <p>📞 ${escapeHTML(pharmacy.phone)}</p>
+
+                <p>${escapeHTML(pharmacy.description || "No description available.")}</p>
+
+                <h4>Weekly Operating Hours</h4>
+
+                ${weeklyHours || "<p>Hours not available.</p>"}
+
+                <a href="/pharmacy-details?id=${encodeURIComponent(pharmacy.id)}">
+                    View Pharmacy Details
+                </a>
+            </div>
+        `;
+
+        marker.addListener("click", function() {
+
+            infoWindow.setContent(infoContent);
+
+            infoWindow.open({
+                anchor: marker,
+                map: map
+            });
+
+        });
+
+    });
+
+    // Zoom to show all pharmacies
+    if (markerCount > 0) {
+        map.fitBounds(bounds);
+    } else {
+        mapElement.insertAdjacentHTML(
+            "beforebegin",
+            "<p>No pharmacies with registered coordinates were found.</p>"
+        );
+    }
+
+}

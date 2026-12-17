@@ -59,6 +59,17 @@
 
     </section>
 
+    <!-- Google Maps Section -->
+<section class="map-section">
+
+    <h2>Pharmacies Near You</h2>
+
+    <p>Select a marker to view pharmacy information.</p>
+
+    <div id="pharmacyMap"></div>
+
+</section>
+
     <!-- Results Section -->
     <section class="results-section">
 
@@ -95,6 +106,10 @@
 </script>
 
 <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+<script async defer
+    src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initPharmacyMap">
+</script>
 
 </body>
 </html>
